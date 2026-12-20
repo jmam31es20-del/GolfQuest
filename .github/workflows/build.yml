@@ -10,8 +10,8 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v4
@@ -25,11 +25,9 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install Android SDK
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+        run: |
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -37,13 +35,15 @@ jobs:
           gradle-version: '8.7'
 
       - name: Compile APK
-        working-directory: GolfQuest
-        run: gradle assembleDebug --no-daemon
+        run: |
+          PROJECT=$(find . -name settings.gradle -o -name settings.gradle.kts | head -n 1)
+          test -n "$PROJECT"
+          cd "$(dirname "$PROJECT")"
+          gradle assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: GolfQuest-APK
-          path: GolfQuest/app/build/outputs/apk/debug/*.apk
+          path: '**/build/outputs/apk/debug/*.apk'
           if-no-files-found: error
-
